@@ -29,6 +29,7 @@ import * as minigolf from "../src/games/minigolf";
 import * as horserace from "../src/games/horserace";
 import * as wallet from "../src/economy/wallet";
 import { RATES } from "../src/economy/rates";
+import * as blackjack from "../src/games/blackjack";
 
 describe("smoke test", () => {
   // ---------------------------------------------------------------------------
@@ -148,5 +149,15 @@ describe("smoke test", () => {
 
     expect(results).to.have.length(1);
     expect(wallet.getDubloons(bank, "ana")).to.be.greaterThan(wallet.STARTING_DUBLOONS);
+  });
+  // Black Jack plays out
+  it("deals and plays out a hand of blackjack", () => {
+    const game = blackjack.createGame("ana", blackjack.MIN_BET);
+    expect(game.hands[0].cards).to.have.length(2);
+    expect(game.dealer).to.have.length(2);
+    // Stand on whatever we were dealt (this also turns down insurance if it's offered).
+    blackjack.standAll(game);
+    expect(blackjack.isOver(game)).to.equal(true);
+    expect(blackjack.payout(game)).to.be.at.least(0);
   });
 });

@@ -7,6 +7,7 @@ import { DUBLOON_COMMANDS } from "../economy/commands";
 import { slotsCommand } from "./slotsInteraction";
 import { pokerCommand } from "./pokerInteraction";
 import { CATCHER_COMMANDS } from "./catcherInteraction";
+import { blackjackCommand } from "./blackjackInteraction";
 
 // This is the /hangman command as Discord will show it in the "/" menu.
 const hangmanCommand = new SlashCommandBuilder()
@@ -91,12 +92,13 @@ const event = {
           horseraceCommand.toJSON(),
           slotsCommand.toJSON(),
           pokerCommand.toJSON(),
+          blackjackCommand.toJSON(),
           ...DUBLOON_COMMANDS.map((command) => command.toJSON()),
           ...CATCHER_COMMANDS.map((command) => command.toJSON()),
         ]);
         console.log(
           `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, ` +
-            `/points, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
+            `/points, /blackjack, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
         );
 
       } catch (error) {
