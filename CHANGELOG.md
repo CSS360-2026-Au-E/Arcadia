@@ -10,6 +10,7 @@ Arcadia now has money. Win games to earn points, turn them into dubloons, and sp
 - `/explore`, `/catventory` and `/catshop`: CATcher. Find wild cats, catch them, and collect them. Cat treats make a catch more likely. (cpukarma)
 - `/slots`: a three-reel slot machine that bets dubloons. (abhip1008)
 - `/poker`: video poker (Jacks or Better). Hold the cards you want and draw the rest. (abhip1008)
+- `/blackjack`: blackjack against the dealer with dubloon bets. You can hit, stand, double down, split and take insurance. (ovjason)
 - `/mbti`: "Which cat are you?" A private 16-question personality test with cat-themed questions, a paw-print progress bar, and **Go back** and **Quit** buttons. You get a four letter type like ENFJ and one of 16 cats, each with its own drawing. **Show off my cat** posts your result in the channel. (Aidan)
 
 ### Dubloons
@@ -24,9 +25,9 @@ Arcadia now has money. Win games to earn points, turn them into dubloons, and sp
 - `CODE_ANALYSIS.md`: code analysis report (complexity, unit tests, coverage, threat model, fuzzing). (everyone)
 - `ARCHITECTURE.md`: how the bot is built and how to add a game. (everyone)
 - `sbom/`: software bill of materials for this release, made with syft, in SPDX and CycloneDX format.
-- New docs: how dubloons, slots, poker, horse race, CATcher and the personality test work.
+- New docs: how dubloons, slots, poker, blackjack, horse race, CATcher and the personality test work.
 - Art for CATcher cats is in `assets/catcher/`, and the personality test's cat drawings are in `assets/mbti/` (see `assets/mbti/README.md`).
-- New tests for tic tac toe edge cases, the horse race (including a fuzzer), the rates, CATcher and the personality test.
+- New tests for tic tac toe edge cases, the horse race (including a fuzzer), the rates, CATcher, blackjack and the personality test.
 
 ## v1.0 (sprint 1)
 
