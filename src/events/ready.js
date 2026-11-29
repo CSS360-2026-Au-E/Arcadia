@@ -105,13 +105,8 @@ const event = {
           ...CATCHER_COMMANDS.map((command) => command.toJSON()),
         ]);
         console.log(
-
-          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, ` +
-            `/points, /blackjack, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
-
-          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /mbti, ` +
+          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /blackjack, /mbti, ` +
             `/points, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
-
         );
 
       } catch (error) {
