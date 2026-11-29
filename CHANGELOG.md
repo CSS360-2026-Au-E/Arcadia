@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.2 (personality test)
+
+### New
+
+- `/mbti`: "Which cat are you?" A private 16-question personality test with cat-themed questions, a paw-print progress bar, and **Go back** and **Quit** buttons. You get a four letter type like ENFJ and one of 16 cats, each with its own drawing. **Show off my cat** posts your result in the channel. (Aidan)
+- Cat drawings go in `assets/mbti/`, named like `enfj.png` (see `assets/mbti/README.md`).
+- New doc: how the personality test works.
+
 ## v1.1 (dubloons)
 
 Arcadia now has money. Win games to earn points, turn them into dubloons, and bet them.

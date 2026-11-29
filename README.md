@@ -16,7 +16,7 @@ CSS 360, Group 4.
 | `/slots` | 1 | Bet dubloons on a three-reel slot machine. Three sevens pay 100x. | Playable |
 | `/poker` | 1 | Video poker (Jacks or Better). Bet dubloons, get 5 cards, hold the ones you like and draw new ones. A royal flush pays 250x. | Playable |
 | `/explore` | 1+ | **CATcher:** a wild cat appears in a random mood (sleepy, calm or angry). Anyone can try to catch it with pspsps or the cat's favorite treat; the explorer can skip it for a new cat. Catching earns **mewroons**, which buy treats in `/catshop` and convert to dubloons 1:1. See your cats, treats and mewroons with `/catventory`. | Playable |
-| Personality test | 1 | Answer quick questions and get a four letter type like ENFJ. | Planned |
+| Personality test (`/mbti`) | 1 | Answer 16 cat-themed questions and find out which cat you are, with a four letter type like ENFJ. | Playable |
 
 ## Dubloons
 
@@ -75,9 +75,9 @@ in a GitHub Codespace, so nothing is installed on your computer.
    ```
    npm start
    ```
-   It works when you see `Logged in as <your bot>!` and `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /points, /convert and /leaderboard to <your server>`.
+   It works when you see `Logged in as <your bot>!` and `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /mbti, /points, /convert and /leaderboard to <your server>`.
    Keep the terminal open. Closing it, or the Codespace going to sleep, takes the bot offline.
-8. **Play.** Type `/hangman`, `/songguess`, `/minigolf`, `/hotpotato`, `/tictactoe`, `/horserace`, `/slots` or `/poker` in your server.
+8. **Play.** Type `/hangman`, `/songguess`, `/minigolf`, `/hotpotato`, `/tictactoe`, `/horserace`, `/slots`, `/poker` or `/mbti` in your server.
 
 Your server needs a text channel named `general` for the welcome message. To use
 a different channel, change `CHANNEL_NAME` in `.env`.
