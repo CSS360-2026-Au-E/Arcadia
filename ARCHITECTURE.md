@@ -8,6 +8,7 @@ Arcadia is a Discord bot that turns a server into a small arcade. Players type a
 2. [Code design: minigolf modules, and how to add a new game](#2-code-design-minigolf-modules-and-how-to-add-a-new-game) (Abhi)
 3. [Game flow: one Hot Potato round](#3-game-flow-one-hot-potato-round) (Jennifer)
 4. [Network and tooling: how the bot connects and runs](#4-network-and-tooling-how-the-bot-connects-and-runs) (Jason)
+5. [Game flow: one personality test run](#5-game-flow-one-personality-test-run)
 
 ---
 
@@ -324,19 +325,22 @@ This section shows what each person and part of the system can do in the persona
 
 ### Walkthrough
 
-1. **Player starts the test.** The Player types `/mbti`. The bot replies privately with question 1, which shows the prompt, answers A and B, and two buttons. «include» the test is stored in memory under the Player's ID.
-2. **Player answers.** Each click on A or B records one letter for that question, and the bot replaces the message with the next question. Only the Player sees the test.
-3. **Bot ignores repeats.** If a button for an earlier question is clicked again, or clicked twice quickly, the bot acknowledges the click and does nothing.
-4. **Bot scores the answers.** Each question belongs to one pair of letters (E/I, S/N, T/F, or J/P). For each pair, the letter with more picks wins. A tie goes to the first letter, so E, S, T, or J wins.
-5. **Bot reveals the result.** [only after question 16] The bot replaces the last question with the four-letter type, its nickname and summary, and a note that the quiz is not a real diagnosis. The test is then removed from memory.
-6. **Restart recovery.** [only if the bot restarted mid-test] A click on an old button gets a message saying the test isn't running and to type `/mbti` again.
+The rules are in `src/games/mbti.js` and the Discord side is in `src/events/mbtiInteraction.js`.
+
+1. **Player starts the test.** The Player types `/mbti`. The bot replies privately with a cat-themed welcome card and a **Let's go!** button. Running `/mbti` again throws away any unfinished test for that Player. Clicking **Let's go!** posts question 1, which shows the prompt, answers A and B, a paw-print progress bar, and buttons for A, B, **Go back** and **Quit**. «include» the test is stored in memory under the Player's ID.
+2. **Player answers.** Each click on A or B records one letter for that question, and the bot replaces the message with the next question, along with a cute line about the last answer. **Go back** undoes the last answer. Only the Player sees the test.
+3. **Bot ignores repeats.** Every button carries its question number. If a button for an earlier question is clicked again, or clicked twice quickly, the bot acknowledges the click and does nothing.
+4. **Bot scores the answers.** Each question belongs to one pair of letters (E/I, S/N, T/F, or J/P), with 4 questions per pair. For each pair, the letter with more picks wins. A 2 to 2 tie goes to the Player's answer on the last question of that pair.
+5. **Bot reveals the result.** [only after question 16] The bot replaces the last question with the four-letter type, its cat name, emoji, kaomoji, summary, traits, a meter for each letter pair, and the cat's drawing from `assets/mbti/<type>.png` (just the emoji if that drawing doesn't exist yet). A footer says the quiz is just for fun and isn't a real diagnosis. The test is then removed from memory.
+6. **Player shares or retakes.** [optional, after the result] **Show off my cat** posts a public copy of the result card in the channel. The type and meters are stored in the button itself, so sharing still works after the test is removed from memory. **Retake** starts a new test.
+7. **Restart recovery.** [only if the bot restarted mid-test] A click on an old button gets a private message saying the test isn't running and to type `/mbti` again.
 
 ### Notes on the code
 
 - The test lives in memory, so a bot restart clears every test in progress. That's noted in the file.
-- A test someone abandons halfway is never removed, so the `tests` map grows slowly. Adding a timeout, or clearing the entry when the same user runs `/mbti` again, would fix that.
-- Ties always go to E, S, T, and J, which makes the result lean one way when answers are split evenly. If you want that to be neutral, you could tie-break on the most recent answer in each pair.
-- Several type nicknames, such as "The Architect," "The Advocate," and "The Campaigner," are names that 16Personalities uses for its own types. If this bot goes public, consider using your own names.
+- Unfinished tests are cleared after 30 minutes without a click, or when the same Player runs `/mbti` again, so the `tests` map doesn't keep growing.
+- Ties go to the most recent answer in that pair, so results don't lean toward E, S, T, and J.
+- All 16 cat names (for example "The Cuddle Captain" and "The Box Engineer") are our own, not 16Personalities' names.
 
 ```mermaid
 flowchart LR
@@ -347,17 +351,23 @@ flowchart LR
         Show["Show question"]
         Answer["Answer question"]
         Ignore["Ignore repeat click"]
-        Reveal["Reveal result"]
+        Back["Go back one question"]
+        Reveal["Reveal result with cat picture"]
+        Share["Share result in channel"]
         Restart["Restart recovery"]
     end
 
     Player --> Start
     Player --> Answer
     Player --> Ignore
+    Player --> Back
+    Player --> Share
 
     Start -. "include" .-> Show
     Answer -. "include" .-> Show
     Ignore -. "extend: already answered" .-> Answer
     Reveal -. "extend: after question 16" .-> Answer
+    Back -. "include" .-> Show
     Restart -. "extend: test not in memory" .-> Answer
+    Share -. "extend: after the result" .-> Reveal
 ```
