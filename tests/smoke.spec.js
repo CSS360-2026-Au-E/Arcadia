@@ -27,6 +27,7 @@ import * as poker from "../src/games/poker";
 import * as songguess from "../src/games/songguess";
 import * as minigolf from "../src/games/minigolf";
 import * as horserace from "../src/games/horserace";
+import * as mbti from "../src/games/mbti";
 import * as wallet from "../src/economy/wallet";
 import { RATES } from "../src/economy/rates";
 
@@ -121,6 +122,14 @@ describe("smoke test", () => {
     }
     expect(holeOver).to.equal(true);
     expect(minigolf.winners(game)).to.have.length(1);
+  });
+
+  it("takes the personality test to a result", () => {
+    const quiz = mbti.createQuiz();
+    while (!mbti.isDone(quiz)) mbti.answer(quiz, 0);
+    const { type, cat } = mbti.result(quiz);
+    expect(type).to.match(/^[EI][SN][TF][JP]$/);
+    expect(cat.name).to.be.a("string");
   });
 
   it("runs a horse race from bets to payout", () => {
