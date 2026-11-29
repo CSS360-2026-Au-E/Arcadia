@@ -44,8 +44,10 @@ The points for each game are set in `src/economy/earnings.js`. Each game has one
 | Hangman | Win: 100, plus 10 for every life you had left. |
 | Song Guesser | Name the song: 300 on the first clip, then 250, 200, 150, 100, 50 as the clip gets longer. |
 | Minigolf | Each hole: 100 for a hole in one, 60 for 2 strokes, 40 for 3, 20 for 4, 10 for 5 to 7. At the end, 300 for 1st, 150 for 2nd, 75 for 3rd (not in a solo game, and never for last place). |
-| Hot Potato | 20 for every round you survived. The winner gets 200 more. |
+| Hot Potato | Win: 300. Everyone else who played: 100. |
 | Tic Tac Toe | Win: 50 on easy, 100 on medium, 300 on hard. Draw: 30. |
+| CATcher | Mewroons from catching cats. 1 mewroon is 1 dubloon. |
+| Personality Quiz | Finishing the quiz: 100 (it's a one-time quiz). |
 
 ## The files
 

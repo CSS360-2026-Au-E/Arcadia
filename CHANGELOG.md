@@ -1,20 +1,32 @@
 # Release notes
 
-## v1.1 (dubloons)
+## v2.0 (sprint 2)
 
-Arcadia now has money. Win games to earn points, turn them into dubloons, and bet them.
+Arcadia now has money. Win games to earn points, turn them into dubloons, and spend them on new games.
 
-### New
+### New games
 
-- **Dubloons.** Every game gives its own points for a win. `/convert` turns them into dubloons at each game's exchange rate, `/points` shows what you have, and `/leaderboard` ranks the server. New players start with 100 dubloons, and dubloons are saved to `data/dubloons.json` so they survive a restart. (abhip1008)
+- `/horserace`: bet dubloons on a horse and watch the race. (am-pngg)
+- `/explore`, `/catventory` and `/catshop`: CATcher. Find wild cats, catch them, and collect them. Cat treats make a catch more likely. (cpukarma)
 - `/slots`: a three-reel slot machine that bets dubloons. (abhip1008)
 - `/poker`: video poker (Jacks or Better). Hold the cards you want and draw the rest. (abhip1008)
+- `/mbti`: "Which cat are you?" A private 16-question personality test with cat-themed questions, a paw-print progress bar, and **Go back** and **Quit** buttons. You get a four letter type like ENFJ and one of 16 cats, each with its own drawing. **Show off my cat** posts your result in the channel. (Aidan)
 
-### Changes
+### Dubloons
 
-- `/horserace` bets dubloons instead of its own coins. The free 100-coin refill when you run out is gone; play games and `/convert` instead.
-- Each game owner sets their game's exchange rate in `src/economy/rates.js` (see [how dubloons work](docs/how-dubloons-work.md#set-your-games-exchange-rate)).
-- New docs: how dubloons, slots and poker work.
+- Every game gives its own points for a win. `/convert` turns them into dubloons at each game's exchange rate, `/points` shows what you have, and `/leaderboard` ranks the server. New players start with 100 dubloons, and dubloons are saved to `data/dubloons.json` so they survive a restart. (abhip1008)
+- Each game owner set their game's rate in `src/economy/rates.js`: hangman 100 points = 10 dubloons, hot potato 10 points = 1 dubloon, tic tac toe 100 points = 1 dubloon, CATcher 1 mewroon = 1 dubloon, and the personality quiz 100 points = 1 dubloon. Horse race, slots and poker bet dubloons directly. (abhip1008)
+- Hot Potato pays dubloons: 30 for the winner and 10 for everyone else who played. (cpukarma)
+- `/horserace` bets dubloons instead of its own coins, and refuses bets on horses that aren't in the race. (am-pngg, abhip1008)
+
+### Other changes
+
+- `CODE_ANALYSIS.md`: code analysis report (complexity, unit tests, coverage, threat model, fuzzing). (everyone)
+- `ARCHITECTURE.md`: how the bot is built and how to add a game. (everyone)
+- `sbom/`: software bill of materials for this release, made with syft, in SPDX and CycloneDX format.
+- New docs: how dubloons, slots, poker, horse race, CATcher and the personality test work.
+- Art for CATcher cats is in `assets/catcher/`, and the personality test's cat drawings are in `assets/mbti/` (see `assets/mbti/README.md`).
+- New tests for tic tac toe edge cases, the horse race (including a fuzzer), the rates, CATcher and the personality test.
 
 ## v1.0 (sprint 1)
 
