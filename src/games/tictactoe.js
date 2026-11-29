@@ -124,7 +124,7 @@ export const tictactoeCommand = new SlashCommandBuilder()
     option
       .setName("difficulty")
       .setDescription("How smart the bot is")
-      .setRequired(false)
+      .setRequired(true)
       .addChoices(
         { name: "Easy", value: "easy" },
         { name: "Medium", value: "medium" },
