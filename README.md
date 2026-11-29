@@ -16,6 +16,7 @@ CSS 360, Group 4.
 | `/slots` | 1 | Bet dubloons on a three-reel slot machine. Three sevens pay 100x. | Playable |
 | `/poker` | 1 | Video poker (Jacks or Better). Bet dubloons, get 5 cards, hold the ones you like and draw new ones. A royal flush pays 250x. | Playable |
 | `/explore` | 1+ | **CATcher:** a wild cat appears in a random mood (sleepy, calm or angry). Anyone can try to catch it with pspsps or the cat's favorite treat; the explorer can skip it for a new cat. Catching earns **mewroons**, which buy treats in `/catshop` and convert to dubloons 1:1. See your cats, treats and mewroons with `/catventory`. | Playable |
+| `/blackjack` | 1 | Blackjack against the dealer with casino rules. Bet dubloons (10 or more), then hit, stand, double down or split. | Playable |
 | Personality test (`/mbti`) | 1 | Answer 16 cat-themed questions and find out which cat you are, with a four letter type like ENFJ. | Playable |
 
 ## Dubloons
