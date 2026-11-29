@@ -11,12 +11,13 @@ Arcadia now has money. Win games to earn points, turn them into dubloons, and sp
 - `/slots`: a three-reel slot machine that bets dubloons. (abhip1008)
 - `/poker`: video poker (Jacks or Better). Hold the cards you want and draw the rest. (abhip1008)
 - `/blackjack`: blackjack against the dealer with dubloon bets. You can hit, stand, double down, split and take insurance. (ovjason)
+- `/holdem`: multiplayer Texas Hold'em. 2 to 8 players buy in with dubloons and play against each other, with blinds, raises, all-ins and side pots. Your two cards are shown only to you. Cash out any time between hands. (abhip1008)
 - `/mbti`: "Which cat are you?" A private 16-question personality test with cat-themed questions, a paw-print progress bar, and **Go back** and **Quit** buttons. You get a four letter type like ENFJ and one of 16 cats, each with its own drawing. **Show off my cat** posts your result in the channel. (Aidan)
 
 ### Dubloons
 
 - Every game gives its own points for a win. `/convert` turns them into dubloons at each game's exchange rate, `/points` shows what you have, and `/leaderboard` ranks the server. New players start with 100 dubloons, and dubloons are saved to `data/dubloons.json` so they survive a restart. (abhip1008)
-- Each game owner set their game's rate in `src/economy/rates.js`: hangman 100 points = 10 dubloons, hot potato 10 points = 1 dubloon, tic tac toe 100 points = 1 dubloon, CATcher 1 mewroon = 1 dubloon, and the personality quiz 100 points = 1 dubloon. Horse race, slots and poker bet dubloons directly. (abhip1008)
+- Each game owner set their game's rate in `src/economy/rates.js`: hangman 100 points = 10 dubloons, hot potato 10 points = 1 dubloon, tic tac toe 100 points = 1 dubloon, CATcher 1 mewroon = 1 dubloon, and the personality quiz 100 points = 1 dubloon. Horse race, slots, poker and Hold'em bet dubloons directly. (abhip1008)
 - Hot Potato pays dubloons: 30 for the winner and 10 for everyone else who played. (cpukarma)
 - `/horserace` bets dubloons instead of its own coins, and refuses bets on horses that aren't in the race. (am-pngg, abhip1008)
 
