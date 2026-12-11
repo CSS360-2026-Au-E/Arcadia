@@ -1,5 +1,21 @@
 # Release notes
 
+## v2.1 (sprint 3)
+
+### New games
+
+- `/holdem`: multiplayer Texas Hold'em. 2 to 8 players buy in with dubloons and play against each other, with blinds, raises, all-ins and side pots. Your two cards are shown only to you (press **My cards**). Cash out any time between hands. (abhip1008)
+
+### Fixes
+
+- The startup message lists every command once. Before, two command lists were glued together, so the bot printed an error after adding its commands. (abhip1008)
+
+### Other changes
+
+- New doc: how Texas Hold'em works (`docs/how-holdem-works.md`).
+- 22 new tests for Hold'em (hand ranking, blinds, betting rounds, side pots).
+- `sbom/` updated for v2.1.
+
 ## v2.0 (sprint 2)
 
 Arcadia now has money. Win games to earn points, turn them into dubloons, and spend them on new games.
