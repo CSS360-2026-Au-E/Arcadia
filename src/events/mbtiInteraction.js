@@ -11,6 +11,11 @@
   intj.png, enfp.png, and so on (see assets/mbti/README.md). A type with no
   picture yet just shows its emoji, so you can add drawings one at a time.
 
+  Finishing a test puts your type on this server's cat leaderboard (the
+  "Leaderboard" button on the welcome and result cards). Retaking the test
+  replaces your old type. The board is saved to data/mbti.json by
+  src/games/mbtiSave.js, so it survives a restart.
+
   Tests live in memory (the `tests` Map below), so restarting the bot clears
   every test in progress. A click on an old button then says to run /mbti
   again. Running /mbti again also throws away your old unfinished test, and
@@ -35,11 +40,15 @@ import {
   createQuiz,
   currentIndex,
   goBack,
+  boardEntries,
+  describeBars,
   isDone,
-  meter,
   progressBar,
   result,
+  statsText,
+  typeCounts,
 } from "../games/mbti";
+import { board, saveResult } from "../games/mbtiSave";
 
 // ---------------------------------------------------------------------------
 // THE SLASH COMMAND (registered in ready.js)
@@ -87,6 +96,15 @@ function forget(userId) {
 // Each one returns what to send: { embeds, components, files }
 // ---------------------------------------------------------------------------
 
+// The button that opens the cat leaderboard (on the welcome and result cards).
+function leaderboardButton() {
+  return new ButtonBuilder()
+    .setCustomId("mbti:leaderboard")
+    .setLabel("Leaderboard")
+    .setEmoji("🏆")
+    .setStyle(ButtonStyle.Primary);
+}
+
 // Screen 1: the welcome card.
 function introScreen() {
   const embed = new EmbedBuilder()
@@ -111,6 +129,7 @@ function introScreen() {
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("mbti:start").setLabel("Let's go!").setEmoji("🐾").setStyle(ButtonStyle.Success),
+    leaderboardButton(),
     new ButtonBuilder().setCustomId("mbti:quit").setLabel("Maybe later").setEmoji("💤").setStyle(ButtonStyle.Secondary)
   );
 
@@ -171,10 +190,6 @@ export function resultScreen(type, bars, { forChannel = false, userId } = {}) {
   const cat = CATS[type];
   const art = picture(type);
 
-  const stats = bars
-    .map((bar) => `\`${bar.left}\` ${meter(bar.leftPercent)} \`${bar.right}\`  ${bar.leftPercent >= 50 ? bar.leftName : bar.rightName}`)
-    .join("\n");
-
   const embed = new EmbedBuilder()
     .setColor(cat.color)
     .setAuthor({ name: forChannel ? "🐾 Cat personality test results 🐾" : "🎉 The results are in! 🎉" })
@@ -187,8 +202,8 @@ export function resultScreen(type, bars, { forChannel = false, userId } = {}) {
       ].join("\n")
     )
     .addFields(
-      { name: "✨ Cat traits", value: cat.traits.map((t) => `• ${t}`).join("\n"), inline: true },
-      { name: "📊 Your whisker stats", value: stats || "—" }
+      { name: "✨ Cat traits", value: cat.traits.join("  ·  ") },
+      { name: "📊 Whisker stats", value: statsText(type, bars) || "—" }
     )
     .setFooter({ text: "Just for fun! This isn't a real personality diagnosis 💕" });
 
@@ -206,12 +221,65 @@ export function resultScreen(type, bars, { forChannel = false, userId } = {}) {
           .setLabel("Show off my cat")
           .setEmoji("📣")
           .setStyle(ButtonStyle.Success),
+        leaderboardButton(),
         new ButtonBuilder().setCustomId("mbti:start").setLabel("Retake").setEmoji("🔄").setStyle(ButtonStyle.Secondary)
       )
     );
   }
 
   return { embeds: [embed], components, files: art ? [art] : [] };
+}
+
+// Screen 4: the cat leaderboard for this server.
+// "Most common cats" counts each type, and "Everyone's cat" lists each
+// member's newest type, most recent first. `userId` is who's looking.
+const BOARD_COLOR = 0xffd54f; // trophy gold
+const BOARD_LIST_LIMIT = 25; // keeps the card under Discord's size limit
+
+export function leaderboardScreen(entries, counts, userId) {
+  const embed = new EmbedBuilder().setColor(BOARD_COLOR).setTitle("🏆 Cat Leaderboard 🏆");
+
+  if (entries.length === 0) {
+    embed.setDescription("Nobody has found their cat yet! (=ΦωΦ=)\nType `/mbti` and be the first on the board.");
+    return { embeds: [embed] };
+  }
+
+  const people = entries.length === 1 ? "1 cat" : `${entries.length} cats`;
+  embed.setDescription(`${people} in this server have taken the test. Retake it anytime and your spot updates! ฅ^•ﻌ•^ฅ`);
+
+  const medals = ["🥇", "🥈", "🥉"];
+  const common = counts
+    .slice(0, 5)
+    .map((row, i) => {
+      const cat = CATS[row.type];
+      const place = medals[i] || `\`${i + 1}.\``;
+      const many = row.count === 1 ? "1 member" : `${row.count} members`;
+      return `${place} ${cat.emoji} **${row.type}** ${cat.name} · ${many}`;
+    })
+    .join("\n");
+
+  const list = entries.slice(0, BOARD_LIST_LIMIT).map((entry) => {
+    const cat = CATS[entry.type];
+    const when = `<t:${Math.floor(entry.takenAt / 1000)}:R>`; // Discord shows "2 hours ago"
+    const you = entry.userId === userId ? " ⬅️ you" : "";
+    return `${cat.emoji} **${entry.type}** <@${entry.userId}> · ${when}${you}`;
+  });
+  if (entries.length > BOARD_LIST_LIMIT) list.push(`…and ${entries.length - BOARD_LIST_LIMIT} more`);
+
+  embed.addFields(
+    { name: "🐾 Most common cats", value: common },
+    { name: "📋 Everyone's cat (newest first)", value: list.join("\n") }
+  );
+
+  const mine = entries.find((entry) => entry.userId === userId);
+  if (mine) {
+    const times = mine.times === 1 ? "1 time" : `${mine.times} times`;
+    embed.setFooter({ text: `You're ${mine.type}, ${CATS[mine.type].name}. You've taken the test ${times}.` });
+  } else {
+    embed.setFooter({ text: "You're not on the board yet. Finish /mbti to join!" });
+  }
+
+  return { embeds: [embed] };
 }
 
 // Shown when a button belongs to a test that isn't running anymore.
@@ -243,6 +311,8 @@ async function pickAnswer(interaction, questionIndex, choice) {
   if (isDone(quiz)) {
     const { type, bars } = result(quiz);
     forget(interaction.user.id);
+    // Put the newest type on this server's leaderboard (replaces an old one).
+    saveResult(interaction.guildId, interaction.user.id, type);
     return interaction.update(resultScreen(type, bars));
   }
 
@@ -275,12 +345,23 @@ async function quit(interaction) {
 async function share(interaction, type, packed) {
   if (!CATS[type]) return interaction.deferUpdate();
   const percents = (packed || "").split("-").map(Number);
-  const bars = Object.values(AXES).map((axis, i) => ({
+  const rawBars = Object.values(AXES).map((axis, i) => ({
     ...axis,
     leftPercent: Number.isFinite(percents[i]) ? percents[i] : 50,
   }));
+  const bars = describeBars(type, rawBars);
   // A reply to a button on a private message can still be public.
   await interaction.reply(resultScreen(type, bars, { forChannel: true, userId: interaction.user.id }));
+}
+
+// Show this server's cat leaderboard, privately, to whoever clicked.
+async function showLeaderboard(interaction) {
+  if (!interaction.guildId) {
+    return interaction.reply({ content: "The cat leaderboard only works inside a server (=^･ω･^=)", ephemeral: true });
+  }
+  const entries = boardEntries(board, interaction.guildId);
+  const counts = typeCounts(board, interaction.guildId);
+  await interaction.reply({ ...leaderboardScreen(entries, counts, interaction.user.id), ephemeral: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -298,7 +379,7 @@ const event = {
       }
 
       // Buttons: "mbti:start", "mbti:answer:<question>:<0 or 1>", "mbti:back:<question>",
-      // "mbti:quit", and "mbti:share:<TYPE>:<meters>".
+      // "mbti:quit", "mbti:share:<TYPE>:<meters>", and "mbti:leaderboard".
       if (interaction.isButton() && interaction.customId.startsWith("mbti:")) {
         const [, action, a, b] = interaction.customId.split(":");
         if (action === "start") await start(interaction);
@@ -306,6 +387,7 @@ const event = {
         if (action === "back") await back(interaction, Number(a));
         if (action === "quit") await quit(interaction);
         if (action === "share") await share(interaction, a, b);
+        if (action === "leaderboard") await showLeaderboard(interaction);
       }
     } catch (error) {
       console.error("MBTI error:", error);

@@ -15,8 +15,12 @@
   decides it. (The old version gave ties to E, S, T and J, which made
   results lean one way.)
 
+  It also keeps a leaderboard of everyone's newest type, per server.
+  Retaking the test replaces your old type on the board.
+
   This file never talks to Discord, so it can be tested with Mocha.
-  The Discord side is src/events/mbtiInteraction.js.
+  The Discord side is src/events/mbtiInteraction.js, and the leaderboard is
+  saved to a file by src/games/mbtiSave.js.
 */
 
 // ---------------------------------------------------------------------------
@@ -410,7 +414,31 @@ export function result(quiz) {
     const total = counts[axis.left] + counts[axis.right] || 1;
     return { ...axis, leftPercent: Math.round((counts[axis.left] / total) * 100) };
   });
-  return { type, cat: CATS[type], bars };
+  return { type, cat: CATS[type], bars: describeBars(type, bars) };
+}
+
+// Adds the facts the stats section shows to each bar: which side won, how many
+// answers each side got, and whether it was a tie.
+// The winner comes from the TYPE, not from the percent. On a 2 to 2 tie the
+// percent is 50 and can't tell you who won (the last answer decides), which is
+// why the old stats sometimes named the wrong side.
+export function describeBars(type, bars) {
+  const perAxis = QUESTIONS.length / Object.keys(AXES).length; // 4
+  return bars.map((bar, i) => {
+    const leftCount = Math.round((bar.leftPercent / 100) * perAxis);
+    const rightCount = perAxis - leftCount;
+    const leftWins = type[i] === bar.left;
+    return {
+      ...bar,
+      leftCount,
+      rightCount,
+      tie: leftCount === rightCount,
+      winner: leftWins ? bar.left : bar.right,
+      winnerName: leftWins ? bar.leftName : bar.rightName,
+      winnerCount: leftWins ? leftCount : rightCount,
+      total: perAxis,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -428,4 +456,76 @@ export function progressBar(done, total = QUESTIONS.length, slots = 8) {
 export function meter(leftPercent, width = 10) {
   const filled = Math.round((leftPercent / 100) * width);
   return "▰".repeat(filled) + "▱".repeat(width - filled);
+}
+
+// The square color for each cat family (matches the card colors above).
+export const FAMILY_SQUARES = { [PURPLE]: "🟪", [GREEN]: "🟩", [BLUE]: "🟦", [GOLD]: "🟨" };
+
+// A split bar for one letter pair. Each answer is 2 squares, so 4 answers = 8.
+// The left letter's answers sit on the left, the right letter's on the right,
+// and only the winning side is colored in:
+//   I won 3 to 1:  ⬜⬜🟪🟪🟪🟪🟪🟪
+//   E won 3 to 1:  🟪🟪🟪🟪🟪🟪⬜⬜
+export function splitBar(bar, square = "🟪", empty = "⬜") {
+  const perAnswer = 2;
+  const left = bar.leftCount * perAnswer;
+  const right = bar.rightCount * perAnswer;
+  if (bar.winner === bar.left) return square.repeat(left) + empty.repeat(right);
+  return empty.repeat(left) + square.repeat(right);
+}
+
+// The whole "whisker stats" section, two lines per letter pair:
+//   🐈 **Cozy Loner** (I) · 3 of 4 answers
+//   `E` ⬜⬜🟪🟪🟪🟪🟪🟪 `I`
+export function statsText(type, bars) {
+  const square = FAMILY_SQUARES[CATS[type].color] || "🟪";
+  return bars
+    .map((bar) => {
+      let headline = `${bar.emoji} **${bar.winnerName}** (${bar.winner}) · ${bar.winnerCount} of ${bar.total} answers`;
+      if (bar.tie) headline = `${bar.emoji} **${bar.winnerName}** (${bar.winner}) · tied ${bar.winnerCount}–${bar.winnerCount}, your last answer broke it`;
+      return `${headline}\n\`${bar.left}\` ${splitBar(bar, square)} \`${bar.right}\``;
+    })
+    .join("\n\n");
+}
+
+// ---------------------------------------------------------------------------
+// THE CAT LEADERBOARD
+// Everyone's newest type, per server. Taking the test again replaces your old
+// type. The board is a plain object so it can be saved as JSON:
+//   { servers: { "<server id>": { "<user id>": { type, takenAt, times } } } }
+// src/games/mbtiSave.js keeps the real one and saves it to a file.
+// ---------------------------------------------------------------------------
+export function createBoard() {
+  return { servers: {} };
+}
+
+// Save someone's newest result. Returns their entry.
+export function recordResult(board, serverId, userId, type, takenAt = Date.now()) {
+  if (!serverId || !CATS[type]) return null;
+  if (!board.servers[serverId]) board.servers[serverId] = {};
+  const old = board.servers[serverId][userId];
+  const entry = { type, takenAt, times: old ? old.times + 1 : 1 };
+  board.servers[serverId][userId] = entry;
+  return entry;
+}
+
+// Everyone on this server, newest result first: [{ userId, type, takenAt, times }]
+export function boardEntries(board, serverId) {
+  const server = board.servers[serverId] || {};
+  return Object.entries(server)
+    .map(([userId, entry]) => ({ userId, ...entry }))
+    .sort((a, b) => b.takenAt - a.takenAt);
+}
+
+// How many people got each type, most common first: [{ type, count }]
+// Types with the same count stay in the order the cats are listed above.
+export function typeCounts(board, serverId) {
+  const counts = {};
+  for (const entry of boardEntries(board, serverId)) {
+    counts[entry.type] = (counts[entry.type] || 0) + 1;
+  }
+  const order = Object.keys(CATS);
+  return Object.entries(counts)
+    .map(([type, count]) => ({ type, count }))
+    .sort((a, b) => b.count - a.count || order.indexOf(a.type) - order.indexOf(b.type));
 }
