@@ -7,6 +7,8 @@
 
   How a game goes:
     1. Someone types /hotpotato. Players type "join" to get in.
+       The host can also invite players (/hotpotato players:@Ana @Ben).
+       Then only invited players can join (an "invite-only" game).
     2. The bot hands the potato to a random player and starts a secret timer.
     3. Whoever holds the potato passes it by @mentioning another player.
     4. When the timer runs out, whoever is holding the potato is out.
@@ -15,6 +17,7 @@
   A "game" is just a plain object (a bundle of named values) that looks like this:
     {
       stage: "joining",          // "joining" before it starts, "playing" after
+      invited: ["111", "222"],   // who is allowed to join (null = anyone can)
       players: ["111", "222"],   // Discord user IDs of everyone still in
       holder: "111",             // who has the potato right now (null before it starts)
       out: ["333"],              // everyone who has exploded, in order
@@ -53,23 +56,73 @@ export const LONGEST_FUSE = 30;
 export function createGame() {
   return {
     stage: "joining", // we start in the "waiting for people to join" stage
+    invited: null,    // null means an open game: anyone can join
     players: [],      // an empty list; people get added when they type "join"
     holder: null,     // null means "nobody" (no one has the potato yet)
     out: [],          // an empty list; exploded players get added here
   };
 }
 
+// ---------------------------------------------------------------------------
+// INVITE-ONLY GAMES
+// ---------------------------------------------------------------------------
+
+/*
+  Find every user ID @mentioned in some text.
+  In Discord, an @mention is stored as text like <@123456> (or <@!123456>).
+  The pattern /<@!?(\d+)>/g means:
+    <@     - the text "<@"
+    !?     - maybe a "!" (older Discord mentions have one)
+    (\d+)  - one or more digits: this is the user ID we want to keep
+    >      - the closing ">"
+    g      - "global": find ALL of them, not just the first
+  Example: "<@111> and <@!222>" gives back ["111", "222"].
+*/
+export function mentionedIds(text) {
+  // matchAll finds every match. match[1] is the part inside ( ), the ID.
+  return [...(text || "").matchAll(/<@!?(\d+)>/g)].map((match) => match[1]);
+}
+
+/*
+  Make the invite list for a game from the IDs the host mentioned.
+    - The host is always invited, so they don't need to mention themselves.
+    - Duplicates are removed (mentioning @Ana twice only invites her once).
+    - botIds is a list of IDs that belong to bots, which can't play.
+  Gives back the invite list, with the host first.
+*/
+export function inviteList(hostId, ids, botIds = []) {
+  const others = ids.filter((id) => id !== hostId && !botIds.includes(id));
+  // new Set(...) keeps only one copy of each ID. [...set] turns it back into a list.
+  return [hostId, ...new Set(others)];
+}
+
+// Turn a game into an invite-only game, so only these players can join.
+export function invite(game, invitedIds) {
+  game.invited = invitedIds;
+}
+
+// Invited players who haven't typed "join" yet.
+export function stillWaiting(game) {
+  if (!game.invited) return []; // open games don't wait for anyone
+  return game.invited.filter((id) => !game.players.includes(id));
+}
+
 /*
   Add someone to the game.
   Instead of just saying yes or no, it returns a word describing what happened,
   so the Discord file can pick the right message to send:
-    "joined"  - they are in
-    "already" - they were already in
-    "closed"  - too late, the game already started
+    "joined"      - they are in
+    "already"     - they were already in
+    "closed"      - too late, the game already started
+    "not-invited" - this is an invite-only game and they weren't invited
 */
 export function join(game, userId) {
   // If the game has moved past joining, nobody new can get in.
   if (game.stage !== "joining") return "closed";
+
+  // In an invite-only game, only people on the invite list can join.
+  // (game.invited is null in an open game, so this check is skipped.)
+  if (game.invited && !game.invited.includes(userId)) return "not-invited";
 
   // .includes() checks "is this ID already somewhere in the list?"
   // This stops someone from joining twice.

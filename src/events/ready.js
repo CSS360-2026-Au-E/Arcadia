@@ -60,10 +60,17 @@ const minigolfCommand = new SlashCommandBuilder()
       .addChoices(...HOLE_CHOICES.map((n) => ({ name: `${n} holes`, value: n })))
   );
 
-// /hotpotato has no options. Players join by typing "join".
+// /hotpotato has one optional option: "players", where the host @mentions
+// who's invited. Without it, anyone can type "join".
 const hotpotatoCommand = new SlashCommandBuilder()
   .setName("hotpotato")
-  .setDescription("Pass the potato before it explodes! Last player standing wins");
+  .setDescription("Pass the potato before it explodes! Last player standing wins")
+  .addStringOption((option) =>
+    option
+      .setName("players")
+      .setDescription("@mention who's playing (leave empty so anyone can join)")
+      .setRequired(false)
+  );
 
 // /horserace has no options. Players bet by clicking a horse's button.
 const horseraceCommand = new SlashCommandBuilder()

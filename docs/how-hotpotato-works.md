@@ -8,15 +8,32 @@ repeat until one player is left.
 
 | File | What it does |
 | --- | --- |
-| `src/games/hotpotato.js` | The rules: who joined, who has the potato, passing, exploding, the winner. No Discord code. |
-| `src/events/ready.js` | Adds `/hotpotato` to every server, along with the other games. |
-| `src/events/hotpotatoCommand.js` | Runs when someone uses `/hotpotato`. Opens joining, then runs the rounds and their secret timers. |
-| `src/events/hotpotatoMessages.js` | Runs on every message. Handles people typing `join`, and the holder passing with an @mention. |
+| `src/games/hotpotato.js` | The rules: invites, who joined, who has the potato, passing, exploding, the winner. No Discord code. |
+| `src/events/ready.js` | Adds `/hotpotato` (with its optional `players` option) to every server, along with the other games. |
+| `src/events/hotpotatoCommand.js` | Runs when someone uses `/hotpotato`. Reads the invite list, posts the lobby, then runs the rounds and their secret timers. |
+| `src/events/hotpotatoMessages.js` | Runs on every message. Handles people typing `join` (and updates the invite-only lobby), and the holder passing with an @mention. |
+
+## Open games and invite-only games (v2.1)
+
+- **Open game:** `/hotpotato` with nothing else. Anyone in the channel can
+  type `join`, the same as v2.0.
+- **Invite-only game:** `/hotpotato players:@Ana @Ben`. Only the host and the
+  invited players can join. This came from demo feedback: "it would be nice to
+  choose who's playing before you start the game, so random people can't jump in."
+  - `mentionedIds()` finds the user IDs in the `players` text.
+  - `inviteList()` puts the host first, removes duplicates and leaves out bots.
+    If nobody else is left, the host gets a private message to invite someone.
+  - The lobby message shows ✅ next to players who joined and ⏳ next to
+    players who haven't. It updates each time someone joins.
+  - Anyone not invited who types `join` gets 🚫 and a reply saying they're
+    not invited. `join()` answers `"not-invited"` for them.
+  - When joining closes, `stillWaiting()` lists invited players who never
+    joined, and the bot says who didn't join.
 
 ## What happens during one game
 
-1. Someone types `/hotpotato`. They are in automatically.
-2. Everyone else has 30 seconds to type `join`. The bot reacts with 🥔.
+1. Someone types `/hotpotato` (optionally inviting players). They are in automatically.
+2. Everyone else (or only invited players) has 30 seconds to type `join`. The bot reacts with 🥔.
 3. If fewer than 2 people joined, the game is cancelled.
 4. `startRound()` hands the potato to a random player, and `fuseSeconds()`
    picks a secret timer between 10 and 30 seconds.

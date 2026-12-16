@@ -3,7 +3,7 @@
 
   This file is the "Discord side" of starting a game. It:
     1. Notices when someone types /hotpotato
-    2. Opens joining for 30 seconds
+    2. Opens joining for 30 seconds (for everyone, or only invited players)
     3. Runs each round: hands out the potato, waits on a secret timer, then BOOM
   The actual rules (who can pass, who's out) live in src/games/hotpotato.js.
   This file just asks those rules what happened and sends messages to match.
@@ -18,9 +18,13 @@ import {
   explode,
   fuseSeconds,
   games,
+  invite,
+  inviteList,
   isOver,
   join,
+  mentionedIds,
   startRound,
+  stillWaiting,
   winner,
 } from "../games/hotpotato";
 import { hotpotatoPoints } from "../economy/earnings";
@@ -44,6 +48,34 @@ const toMs = (seconds) => seconds * 1000;
 // src/economy/rates.js (right now 100 points = 10 dubloons).
 const toDubloons = (points) =>
   Math.floor((points * RATES.hotpotato.dubloons) / RATES.hotpotato.points);
+
+// ---------------------------------------------------------------------------
+// THE LOBBY MESSAGE (the message people see while joining)
+// ---------------------------------------------------------------------------
+
+// The lobby message for each channel, so it can be updated when someone joins.
+// hotpotatoMessages.js uses this too, which is why it has "export".
+export const lobbies = new Map();
+
+/*
+  The text of the lobby message.
+  Open game:         anyone can type "join".
+  Invite-only game:  one line per invited player, ✅ if they joined, ⏳ if not.
+*/
+export function lobbyText(game) {
+  if (!game.invited) {
+    const names = game.players.map(mention).join(", ");
+    return `🥔 **Hot Potato!** Type **join** in the next ${JOIN_SECONDS} seconds to play.\n${names} is in.`;
+  }
+  // .map() makes one line per invited player.
+  const lines = game.invited.map(
+    (id) => `${game.players.includes(id) ? "✅" : "⏳"} ${mention(id)}`
+  );
+  return (
+    `🥔 **Hot Potato! (invite-only)** Invited players, type **join** in the next ${JOIN_SECONDS} seconds.\n` +
+    lines.join("\n")
+  );
+}
 
 // ---------------------------------------------------------------------------
 // ONE ROUND OF THE GAME
@@ -141,17 +173,48 @@ const event = {
       return;
     }
 
-    // Make a new game, put the person who started it in automatically,
-    // and save it under this channel's ID.
+    const hostId = interaction.user.id;
+
+    // Did the host invite anyone? The "players" option is optional text,
+    // like "@Ana @Ben". If it's empty, the game is open to everyone.
+    const playersText = interaction.options.getString("players");
+    let invitedIds = null;
+    if (playersText) {
+      // Find each @mentioned ID, then look them up to leave out bots.
+      const ids = mentionedIds(playersText);
+      const botIds = [];
+      for (const id of ids) {
+        // .catch(() => null) means "if Discord can't find this user, use null".
+        const user = await interaction.client.users.fetch(id).catch(() => null);
+        if (!user || user.bot) botIds.push(id);
+      }
+      invitedIds = inviteList(hostId, ids, botIds);
+
+      // The list always has the host, so 1 means nobody else was invited.
+      if (invitedIds.length < 2) {
+        await interaction.reply({
+          content: "Invite at least one other player, like `/hotpotato players:@Ana @Ben`. Bots can't play.",
+          ephemeral: true, // only the host sees this
+        });
+        return;
+      }
+    }
+
+    // Make a new game, make it invite-only if the host invited people,
+    // put the host in automatically, and save it under this channel's ID.
     const game = createGame();
-    join(game, interaction.user.id);
+    if (invitedIds) invite(game, invitedIds);
+    join(game, hostId);
     games.set(interaction.channelId, game);
 
-    // Announce the game so others can join.
-    await interaction.reply(
-      `🥔 **Hot Potato!** Type **join** in the next ${JOIN_SECONDS} seconds to play.\n` +
-        `${mention(interaction.user.id)} is in.`
-    );
+    // Announce the game. In an invite-only game, ping the invited players
+    // so they notice. In an open game, nobody gets pinged.
+    await interaction.reply({
+      content: lobbyText(game),
+      allowedMentions: { users: invitedIds || [] },
+    });
+    // Remember the lobby message so it can be updated as people join.
+    lobbies.set(interaction.channelId, await interaction.fetchReply());
 
     // Start the joining timer. When it runs out, either start or cancel.
     const channel = interaction.channel;
@@ -159,10 +222,22 @@ const event = {
       // Same safety check as in playRound.
       if (games.get(channel.id) !== game) return;
 
+      lobbies.delete(channel.id); // joining is over, so stop updating the lobby
+
+      // Invited players who never typed "join", as @names (empty if none).
+      const noShows = stillWaiting(game).map(mention).join(", ");
+      // allowedMentions with an empty list: show the @names without pinging.
+      const quiet = { allowedMentions: { users: [] } };
+
       // Not enough players? Cancel and free up the channel.
       if (!canStart(game)) {
         games.delete(channel.id);
-        channel.send("Not enough players joined, so the game was cancelled. You need at least 2.");
+        channel.send({
+          content:
+            "Not enough players joined, so the game was cancelled. You need at least 2." +
+            (noShows ? `\nDidn't join: ${noShows}` : ""),
+          ...quiet,
+        });
         return;
       }
 
@@ -170,7 +245,10 @@ const event = {
       // .map() turns each ID in the list into an @mention, and .join(", ")
       // glues them into one line like "@Ana, @Ben, @Cat".
       const names = game.players.map(mention).join(", ");
-      channel.send(`Joining is closed! Players: ${names}`);
+      channel.send({
+        content: `Joining is closed! Players: ${names}` + (noShows ? `\nDidn't join: ${noShows}` : ""),
+        ...quiet,
+      });
       playRound(channel, game);
     }, toMs(JOIN_SECONDS));
   },
