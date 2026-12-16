@@ -6,10 +6,14 @@ import {
   createGame,
   explode,
   fuseSeconds,
+  invite,
+  inviteList,
   isOver,
   join,
+  mentionedIds,
   pass,
   startRound,
+  stillWaiting,
   winner,
 } from "../src/games/hotpotato";
 
@@ -101,5 +105,65 @@ describe("hot potato", () => {
       expect(seconds).to.be.at.least(SHORTEST_FUSE);
       expect(seconds).to.be.at.most(LONGEST_FUSE);
     }
+  });
+
+  describe("invite-only games", () => {
+    // An invite-only game hosted by Ana, with Ben and Cat invited.
+    function invitedGame() {
+      const game = createGame();
+      invite(game, inviteList("ana", ["ben", "cat"]));
+      join(game, "ana");
+      return game;
+    }
+
+    it("finds every @mentioned ID in the players option", () => {
+      expect(mentionedIds("<@111> and <@!222>")).to.deep.equal(["111", "222"]);
+      expect(mentionedIds("nobody here")).to.deep.equal([]);
+      expect(mentionedIds(null)).to.deep.equal([]);
+    });
+
+    it("always invites the host first and removes duplicates", () => {
+      expect(inviteList("ana", ["ben", "ana", "ben", "cat"])).to.deep.equal(["ana", "ben", "cat"]);
+    });
+
+    it("leaves bots off the invite list", () => {
+      expect(inviteList("ana", ["ben", "bot1"], ["bot1"])).to.deep.equal(["ana", "ben"]);
+    });
+
+    it("leaves only the host when nobody else was invited", () => {
+      expect(inviteList("ana", ["ana"])).to.deep.equal(["ana"]);
+    });
+
+    it("lets invited players join", () => {
+      const game = invitedGame();
+      expect(join(game, "ben")).to.equal("joined");
+      expect(game.players).to.deep.equal(["ana", "ben"]);
+    });
+
+    it("turns away anyone who wasn't invited", () => {
+      const game = invitedGame();
+      expect(join(game, "zoe")).to.equal("not-invited");
+      expect(game.players).to.deep.equal(["ana"]);
+    });
+
+    it("knows which invited players haven't joined yet", () => {
+      const game = invitedGame();
+      join(game, "ben");
+      expect(stillWaiting(game)).to.deep.equal(["cat"]);
+    });
+
+    it("can't start if the invited players don't join", () => {
+      const game = invitedGame();
+      expect(canStart(game)).to.equal(false);
+      join(game, "cat");
+      expect(canStart(game)).to.equal(true);
+    });
+
+    it("keeps open games open to anyone, like v2.0", () => {
+      const game = createGame();
+      expect(game.invited).to.equal(null);
+      expect(join(game, "zoe")).to.equal("joined");
+      expect(stillWaiting(game)).to.deep.equal([]);
+    });
   });
 });
