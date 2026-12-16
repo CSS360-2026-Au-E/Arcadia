@@ -9,6 +9,7 @@ import { pokerCommand } from "./pokerInteraction";
 import { CATCHER_COMMANDS } from "./catcherInteraction";
 
 import { blackjackCommand } from "./blackjackInteraction";
+import { holdemCommand } from "./holdemInteraction";
 
 import { mbtiCommand } from "./mbtiInteraction";
 
@@ -98,6 +99,7 @@ const event = {
           pokerCommand.toJSON(),
 
           blackjackCommand.toJSON(),
+          holdemCommand.toJSON(),
 
           mbtiCommand.toJSON(),
 
@@ -105,13 +107,8 @@ const event = {
           ...CATCHER_COMMANDS.map((command) => command.toJSON()),
         ]);
         console.log(
-
-          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, ` +
-            `/points, /blackjack, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
-
-          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /mbti, ` +
+          `Added /hangman, /songguess, /minigolf, /hotpotato, /tictactoe, /horserace, /slots, /poker, /blackjack, /holdem, /mbti, ` +
             `/points, /convert, /leaderboard, /explore, /catventory and /catshop to ${guild.name}`
-
         );
 
       } catch (error) {
