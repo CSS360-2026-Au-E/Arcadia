@@ -6,6 +6,10 @@
 
 - `/holdem`: multiplayer Texas Hold'em. 2 to 8 players buy in with dubloons and play against each other, with blinds, raises, all-ins and side pots. Your two cards are shown only to you (press **My cards**). Cash out any time between hands. (abhip1008)
 
+### Updates
+
+- `/hotpotato` can be invite-only: `/hotpotato players:@Ana @Ben` lets only invited players join. The lobby shows ✅ for joined and ⏳ for waiting, and anyone else who types `join` is turned away. Plain `/hotpotato` still works for everyone. This came from classmate feedback after the v2.0 demo. (cpukarma)
+
 ### Fixes
 
 - The startup message lists every command once. Before, two command lists were glued together, so the bot printed an error after adding its commands. (abhip1008)
@@ -15,6 +19,7 @@
 - New doc: how Texas Hold'em works (`docs/how-holdem-works.md`).
 - 22 new tests for Hold'em (hand ranking, blinds, betting rounds, side pots).
 - `sbom/` updated for v2.1.
+- 9 new tests for invite-only Hot Potato games.
 
 ## v2.0 (sprint 2)
 
