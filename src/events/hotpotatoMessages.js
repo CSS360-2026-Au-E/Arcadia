@@ -10,6 +10,8 @@
 
 // Pull in the list of running games and the join/pass rules.
 import { games, join, pass } from "../games/hotpotato";
+// The lobby messages and their text, so joining can update the ✅ / ⏳ list.
+import { lobbies, lobbyText } from "./hotpotatoCommand";
 
 // Builds a clickable @mention from a user's ID (same helper as the command file).
 const mention = (userId) => `<@${userId}>`;
@@ -43,8 +45,20 @@ const event = {
 
       // Ask the rules file to add them, then respond based on what it says.
       const result = join(game, message.author.id);
-      if (result === "joined") await message.react("🥔"); // potato emoji on their message
+      if (result === "joined") {
+        await message.react("🥔"); // potato emoji on their message
+        // In an invite-only game, update the lobby so their ⏳ becomes ✅.
+        // allowedMentions with an empty list: don't ping everyone again.
+        const lobby = lobbies.get(message.channelId);
+        if (game.invited && lobby) {
+          await lobby.edit({ content: lobbyText(game), allowedMentions: { users: [] } });
+        }
+      }
       if (result === "already") await message.reply("You're already in!");
+      if (result === "not-invited") {
+        await message.react("🚫");
+        await message.reply("You're not invited to this game. Start your own with `/hotpotato` after it ends!");
+      }
       return;
     }
 
