@@ -208,3 +208,26 @@ export function payOut(game, wallets, winner) {
     return { userId, bet, won, coins: wallets.get(userId) };
   });
 }
+
+/*
+  Give every bet back, because the race can't finish (the bot restarted,
+  or the race message was deleted). "bets" is the same thing as game.bets:
+  user ID -> coins bet on each horse.
+  Gives back one line per bettor, like:
+    { userId: "111", refunded: 30, coins: 100 }
+  Anything that isn't a whole number above 0 is skipped, so a broken save
+  file can never take dubloons away or hand out free ones.
+*/
+export function refundBets(bets, wallets) {
+  const results = [];
+  for (const [userId, slip] of Object.entries(bets || {})) {
+    if (!Array.isArray(slip)) continue;
+    const refunded = slip
+      .filter((coins) => Number.isInteger(coins) && coins > 0)
+      .reduce((sum, coins) => sum + coins, 0);
+    if (refunded === 0) continue;
+    wallets.set(userId, getCoins(wallets, userId) + refunded);
+    results.push({ userId, refunded, coins: wallets.get(userId) });
+  }
+  return results;
+}

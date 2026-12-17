@@ -478,7 +478,7 @@ npm test
 ### User stories from this work
 
 - Refuse bets on horses that don't exist (fixed in this change)
-- Refund horse race bets when the bot restarts mid-race
+- Refund horse race bets when the bot restarts mid-race (done in v2.1, issue #51)
 
 ---
 

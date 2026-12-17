@@ -12,6 +12,7 @@
 
 ### Fixes
 
+- `/horserace` gives your bets back if the race gets interrupted. Bets are saved until the race finishes, so if the bot restarts mid-race it refunds everyone when it starts again and posts "The horse race was interrupted, your bets were refunded." in that channel. Deleting the race message mid-race refunds the bets too. Before, those dubloons were just gone. (am-pngg, issue #51)
 - The startup message lists every command once. Before, two command lists were glued together, so the bot printed an error after adding its commands. (abhip1008)
 
 ### Other changes
@@ -20,6 +21,7 @@
 - 22 new tests for Hold'em (hand ranking, blinds, betting rounds, side pots).
 - `sbom/` updated for v2.1.
 - 9 new tests for invite-only Hot Potato games.
+- 8 new tests for horse race refunds, including a "restart" that reads the saved races back (`tests/horseraceRefund.spec.js`).
 
 ## v2.0 (sprint 2)
 

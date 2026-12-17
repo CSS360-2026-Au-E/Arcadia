@@ -9,8 +9,11 @@ Horse race is a betting game for any number of players, like betting at a real r
 | `src/games/horserace.js`             | The rules: the horses and their odds, bets, moving the horses, and paying out.                      |
 | `src/games/horseracePicture.js`      | Draws the race as a PNG picture: the track, horses and jockeys, dust clouds and the winner's ribbon. |
 | `src/events/horseraceInteraction.js` | The Discord side: the `/horserace` command, the bet buttons, and a new picture each step.           |
+| `src/games/horseraceSave.js`         | Saves each race's bets to `data/horserace.json` until the race finishes, so they can be refunded.   |
+| `src/events/horseraceRefund.js`      | When the bot starts, gives back every bet on a race that never finished and posts about it.         |
 | `src/events/ready.js`                | Adds `/horserace` to every server the bot is in, along with the other commands.                     |
 | `tests/horserace.spec.js`            | Checks betting, not betting more than you have, galloping, the finish line, payouts and the picture. |
+| `tests/horseraceRefund.spec.js`      | Places bets, "restarts" by reading the saved races again, and checks everyone got their bets back.  |
 
 ## What happens during one race
 
@@ -20,6 +23,14 @@ Horse race is a betting game for any number of players, like betting at a real r
 4. Every 2 seconds, `moveHorses()` moves each horse forward. The bot edits the same message with a new picture from `drawRace()`, and a line saying who is in front.
 5. When a horse crosses the finish line, `pickWinner()` picks the winner. If more than one horse crossed on the same step, it picks one of them at random (a photo finish).
 6. `payOut()` pays everyone who bet on the winner: their bet times the horse's odds. The bot lists every bettor, what they won, and their new dubloon total.
+
+## If a race gets interrupted (v2.1)
+
+Bets come out of your dubloons as soon as you click, but the race itself only lives in the bot's memory. Before v2.1, if the bot restarted mid-race (a crash, or the Codespace going to sleep), the race was gone and so were the bets.
+
+Now, after every bet, `saveRace()` writes that channel's bets to `data/horserace.json`. When the race finishes and pays out, `forgetRace()` removes it. So any race still in the file when the bot starts must have been interrupted. When the bot logs in, `src/events/horseraceRefund.js` takes every race out of the file, gives each player back everything they bet with `refundBets()`, and posts "The horse race was interrupted, your bets were refunded." in that channel with how much each player got back. The file is emptied first, so a race can never be refunded twice.
+
+The same refund happens if someone deletes the race message while the race is running, since the bot has nowhere left to show the race.
 
 ## Odds and speed
 
