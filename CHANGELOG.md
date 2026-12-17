@@ -8,6 +8,7 @@
 
 ### Updates
 
+- `/hangman` can be solved, quit, and times out. Type `solve pixel` to guess the whole word: a right word wins 10 bonus points for every letter still hidden, and a wrong word costs one guess. `/hangman quit:True` ends the game in the channel and shows the word. A game with no guesses for 5 minutes ends by itself, so an abandoned game no longer blocks the channel until the bot restarts. This was found while preparing the v2.0 demo. (am-pngg)
 - `/hotpotato` can be invite-only: `/hotpotato players:@Ana @Ben` lets only invited players join. The lobby shows ✅ for joined and ⏳ for waiting, and anyone else who types `join` is turned away. Plain `/hotpotato` still works for everyone. This came from classmate feedback after the v2.0 demo. (cpukarma)
 
 ### Fixes
@@ -21,6 +22,7 @@
 - 22 new tests for Hold'em (hand ranking, blinds, betting rounds, side pots).
 - `sbom/` updated for v2.1.
 - 9 new tests for invite-only Hot Potato games.
+- 12 new tests for hangman solving, quitting and the idle timeout (`tests/hangman.spec.js`, `tests/hangmanIdle.spec.js`).
 - 8 new tests for horse race refunds, including a "restart" that reads the saved races back (`tests/horseraceRefund.spec.js`).
 
 ## v2.0 (sprint 2)

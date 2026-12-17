@@ -7,7 +7,7 @@ CSS 360, Group 4.
 
 | Command | Players | How to play | Status |
 | --- | --- | --- | --- |
-| `/hangman` | 1+ | Guess the secret word by typing one letter at a time in the channel. Six wrong guesses and you lose. | Playable |
+| `/hangman` | 1+ | Guess the secret word by typing one letter at a time in the channel. Six wrong guesses and you lose. Type `solve <word>` to guess the whole word for bonus points, or `/hangman quit:True` to end the game. A game nobody touches for 5 minutes ends by itself. | Playable |
 | `/songguess` | 1+ | Pick a genre and an era (or General), then name the song from a tiny clip. Type `skip` for a longer clip: 0.1, 1, 2, 4, 8, then 16 seconds. | Playable |
 | `/minigolf` | 1 to 8 | Turn-based minigolf. Pick **Sabotage** (everyone secretly drops a trap before each hole) or **Chaos Cards** (play cards that bend the rules). Aim with buttons; the bot posts a picture after every shot. 6 holes unless you pick 3 or 9. | Playable |
 | `/hotpotato` | 2+ | Type join to get in, or start an invite-only game with /hotpotato players: @Ana @Ben so only invited players can join. Then pass the potato by **@mentioning** another player. A secret timer is running, and whoever holds it when it explodes is out. Last player standing wins. | Playable |
