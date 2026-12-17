@@ -10,11 +10,18 @@
       word: "pixel",          // the secret word
       guessed: Set {"p","z"}, // every letter anyone has tried so far
       wrong: 1,               // how many guesses were not in the word
+      wrongWords: ["token"],  // whole words tried with "solve" that were wrong
+      lastMove: 1765900000000 // when someone last guessed (in milliseconds)
     }
 */
 
 // How many wrong guesses you get before you lose.
 export const MAX_WRONG = 6;
+
+// If nobody guesses for this many minutes, the bot ends the game
+// so the channel is free again.
+export const IDLE_MINUTES = 5;
+export const IDLE_MS = IDLE_MINUTES * 60 * 1000; // the same time in milliseconds
 
 // The secret word is picked at random from this list.
 // Add more words here if you like (lowercase letters only).
@@ -48,6 +55,8 @@ export function createGame(word) {
     word: word.toLowerCase(),
     guessed: new Set(),
     wrong: 0,
+    wrongWords: [], // whole words people tried with "solve" that were wrong
+    lastMove: Date.now(), // starting the game counts as a move
   };
 }
 
@@ -94,6 +103,7 @@ export function guess(game, text) {
   if (game.guessed.has(letter)) return "repeat";
 
   game.guessed.add(letter);
+  game.lastMove = Date.now(); // someone is still playing
 
   if (game.word.includes(letter)) {
     return isWon(game) ? "won" : "hit";
@@ -101,6 +111,51 @@ export function guess(game, text) {
 
   game.wrong = game.wrong + 1;
   return isLost(game) ? "lost" : "miss";
+}
+
+// How many letters of the word are still hidden. "pixel" with only
+// "p" guessed has 4 hidden letters.
+export function hiddenCount(game) {
+  let count = 0;
+  for (const letter of game.word) {
+    if (!game.guessed.has(letter)) count = count + 1;
+  }
+  return count;
+}
+
+/*
+  Try to solve the whole word at once, like "solve pixel".
+  Returns a word that says what happened:
+    "invalid" - it was not made of letters a to z
+    "length"  - the word has the wrong number of letters, so we ignore it
+    "won"     - that is the word
+    "miss"    - wrong word, it costs one wrong guess
+    "lost"    - wrong word, and that was the last wrong guess
+*/
+export function solve(game, text) {
+  const word = text.trim().toLowerCase();
+
+  // /^[a-z]+$/ means "one or more letters from a to z, nothing else".
+  if (!/^[a-z]+$/.test(word)) return "invalid";
+  if (word.length !== game.word.length) return "length";
+
+  game.lastMove = Date.now(); // someone is still playing
+
+  if (word === game.word) {
+    // Show every letter so the final picture has the whole word.
+    for (const letter of game.word) game.guessed.add(letter);
+    return "won";
+  }
+
+  game.wrong = game.wrong + 1;
+  game.wrongWords.push(word);
+  return isLost(game) ? "lost" : "miss";
+}
+
+// True when nobody has guessed for idleMs milliseconds.
+// "now" and "idleMs" can be changed in tests so they don't have to wait 5 minutes.
+export function isIdle(game, now = Date.now(), idleMs = IDLE_MS) {
+  return now - game.lastMove >= idleMs;
 }
 
 // The letters people tried that were NOT in the word, in a-z order.
@@ -120,7 +175,9 @@ export function showGame(game) {
     PICTURES[game.wrong] + "\n\n" +
     hiddenWord(game) + "\n" +
     "```\n" +
-    `Wrong guesses (${game.wrong}/${MAX_WRONG}): ${wrongText}`
+    `Wrong guesses (${game.wrong}/${MAX_WRONG}): ${wrongText}` +
+    // Only show wrong words if someone tried one. "|| []" covers old games without the list.
+    ((game.wrongWords || []).length > 0 ? `\nWrong words: ${game.wrongWords.join(", ")}` : "")
   );
 }
 

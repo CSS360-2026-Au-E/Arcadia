@@ -20,6 +20,15 @@ export function hangmanPoints(game, maxWrong) {
   return HANGMAN_WIN + HANGMAN_PER_LIFE_LEFT * (maxWrong - game.wrong);
 }
 
+// Solving the whole word early ("solve pixel") is worth 10 more points
+// for every letter that was still hidden. Solving "pixel" with 3 letters
+// hidden and no wrong guesses is 160 + 3 * 10 = 190.
+export const HANGMAN_SOLVE_BONUS = 10;
+
+export function hangmanSolvePoints(game, maxWrong, hiddenLetters) {
+  return hangmanPoints(game, maxWrong) + HANGMAN_SOLVE_BONUS * hiddenLetters;
+}
+
 // ---------------------------------------------------------------------------
 // SONG GUESSER: the person who names the song. Shorter clip, more points.
 // One number per clip: 0.1s, 1s, 2s, 4s, 8s, 16s.

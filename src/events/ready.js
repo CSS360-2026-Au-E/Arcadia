@@ -15,9 +15,13 @@ import { mbtiCommand } from "./mbtiInteraction";
 
 
 // This is the /hangman command as Discord will show it in the "/" menu.
+// "quit" is optional. /hangman starts a game, /hangman quit:True ends it.
 const hangmanCommand = new SlashCommandBuilder()
   .setName("hangman")
-  .setDescription("Start a game of hangman in this channel");
+  .setDescription("Start a game of hangman in this channel")
+  .addBooleanOption((option) =>
+    option.setName("quit").setDescription("End the hangman game running in this channel").setRequired(false)
+  );
 
 // Turn { pop: { name: "Pop" }, ... } into the menu Discord shows.
 const menu = (choices) =>
