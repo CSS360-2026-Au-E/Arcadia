@@ -7,6 +7,9 @@
     3. When betting closes, edits the same message over and over with a new
        picture each time, so the horses look like they're galloping
     4. Shows the winner and pays out everyone who bet on it
+    5. Saves the bets after every click, and gives them back if the race
+       message is deleted. If the bot restarts mid-race,
+       src/events/horseraceRefund.js gives them back instead.
   The rules (odds, bets, who wins) live in src/games/horserace.js.
   Bets are dubloons, saved by src/economy/bank.js.
   The picture is drawn in src/games/horseracePicture.js.
@@ -27,7 +30,9 @@ import {
   payOut,
   pickWinner,
   placeBet,
+  refundBets,
 } from "../games/horserace";
+import { forgetRace, saveRace } from "../games/horseraceSave";
 import { drawRace } from "../games/horseracePicture";
 import { dubloonWallets } from "../economy/bank";
 
@@ -45,6 +50,16 @@ const wallets = dubloonWallets();
 
 // Discord turns <@123456> into a clickable @name.
 const mention = (userId) => `<@${userId}>`;
+
+// What the bot says when a race is called off and the bets go back.
+export const REFUND_TEXT = "The horse race was interrupted, your bets were refunded.";
+
+// One line per player, like "@Ana got 30 dubloons back (now has 100)."
+export function refundLines(refunds) {
+  return refunds
+    .map((r) => `${mention(r.userId)} got ${r.refunded} dubloons back (now has ${r.coins}).`)
+    .join("\n");
+}
 
 // setTimeout counts in milliseconds. 1 second = 1000 milliseconds.
 const toMs = (seconds) => seconds * 1000;
@@ -100,6 +115,22 @@ function slipText(game, userId) {
   return `${betLine} You have **${getCoins(wallets, userId)}** dubloons left.`;
 }
 
+/*
+  The race can't go on (its message was deleted), so give every bet back
+  and tell the channel. Without this, those dubloons were just gone.
+*/
+async function cancelRace(channelId, message, game) {
+  games.delete(channelId);
+  forgetRace(channelId);
+  const refunds = refundBets(game.bets, dubloonWallets(game.serverId));
+  if (refunds.length === 0) return;
+  try {
+    await message.channel.send(`🏇 ${REFUND_TEXT}\n${refundLines(refunds)}`);
+  } catch {
+    // We can't post in the channel either. The dubloons are back anyway.
+  }
+}
+
 // ---------------------------------------------------------------------------
 // THE RACE
 // ---------------------------------------------------------------------------
@@ -124,7 +155,7 @@ async function runStep(channelId, message, game) {
       await message.edit({ content: `🏇 And they're off! ${call}`, ...racePicture(game) });
     } catch {
       // The message was deleted, so there's nothing to show the race on.
-      games.delete(channelId);
+      await cancelRace(channelId, message, game);
       return;
     }
     setTimeout(() => runStep(channelId, message, game), toMs(STEP_SECONDS));
@@ -136,6 +167,8 @@ async function runStep(channelId, message, game) {
   const photoFinish = finishers(game).length > 1;
   const winner = pickWinner(game);
   const results = payOut(game, wallets, winner);
+  // The race is over and paid, so it no longer needs a refund after a restart.
+  forgetRace(channelId);
 
   let text = `🏆 **${HORSES[winner].button} ${HORSES[winner].name} wins!**`;
   if (photoFinish) text += " (photo finish!)";
@@ -168,7 +201,7 @@ async function startRace(channelId, message, game) {
     // components: [] removes the buttons so nobody can bet anymore.
     await message.edit({ content: "🏇 **Betting is closed!** The horses are in the gate...", components: [] });
   } catch {
-    games.delete(channelId);
+    await cancelRace(channelId, message, game);
     return;
   }
   setTimeout(() => runStep(channelId, message, game), toMs(STEP_SECONDS));
@@ -189,6 +222,8 @@ async function startGame(interaction) {
   }
 
   const game = createGame();
+  // Remember the server, so refunds go to this server's /leaderboard too.
+  game.serverId = interaction.guildId;
   games.set(interaction.channelId, game);
 
   // The "..." copies the picture's files into this message.
@@ -234,6 +269,9 @@ async function handleButton(interaction) {
     });
     return;
   }
+
+  // Save the bets to a file, so they can be refunded if the bot restarts mid-race.
+  saveRace(interaction.channelId, interaction.guildId, game.bets);
 
   // update() redraws the odds board with the new totals.
   // followUp() then sends a private note that only the clicker sees.
