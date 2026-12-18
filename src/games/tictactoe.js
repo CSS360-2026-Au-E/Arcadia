@@ -154,7 +154,19 @@ function buildBoard(game, disabled = false) {
     }
     rows.push(row);
   }
+  // A Quit button under the board while the game is still going.
+  if (!disabled) {
+    rows.push(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId("ttt:quit")
+          .setLabel("Quit")
+          .setStyle(ButtonStyle.Danger)
+      )
+    );
+  }
   return rows;
+
 }
 
 // Called 5 minutes after a game starts. Cleans up games nobody finished.
@@ -194,6 +206,14 @@ async function handleMove(interaction) {
     return interaction.reply({
       content: "That's not your game. Start your own with /tictactoe!",
       ephemeral: true,
+    });
+  }
+      // Quitting ends the game right away. No points are awarded.
+  if (interaction.customId === "ttt:quit") {
+    games.delete(interaction.message.id);
+    return interaction.update({
+      content: "You quit the game. No points awarded. Start a new one with /tictactoe.",
+      components: buildBoard(game, true),
     });
   }
 
