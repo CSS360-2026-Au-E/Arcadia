@@ -70,7 +70,8 @@ function buttons(game) {
   if (isOver(game)) {
     return [
       new ActionRowBuilder().addComponents(
-        button(`blackjack:again:${game.bet}`, `Play again (${game.bet})`, ButtonStyle.Primary, balance < game.bet)
+        button(`blackjack:again:${game.bet}`, `Play again (${game.bet})`, ButtonStyle.Primary, balance < game.bet),
+        button(`blackjack:quit:${game.playerId}`, "Quit", ButtonStyle.Danger)
       ),
     ];
   }
@@ -80,7 +81,8 @@ function buttons(game) {
     return [
       new ActionRowBuilder().addComponents(
         button("blackjack:insure", `Insurance (${cost})`, ButtonStyle.Success, balance < cost),
-        button("blackjack:decline", "No insurance", ButtonStyle.Secondary)
+        button("blackjack:decline", "No insurance", ButtonStyle.Secondary),
+        button(`blackjack:quit:${game.playerId}`, "Quit", ButtonStyle.Danger)
       ),
     ];
   }
@@ -93,7 +95,8 @@ function buttons(game) {
       button("blackjack:hit", "Hit", ButtonStyle.Primary, !canHit(game)),
       button("blackjack:stand", "Stand", ButtonStyle.Secondary, !canHit(game)),
       button("blackjack:double", "Double Down", ButtonStyle.Success, !canAffordDouble),
-      button("blackjack:split", "Split", ButtonStyle.Success, !canAffordSplit)
+      button("blackjack:split", "Split", ButtonStyle.Success, !canAffordSplit),
+      button(`blackjack:quit:${game.playerId}`, "Quit", ButtonStyle.Danger)
     ),
   ];
 }
@@ -148,6 +151,7 @@ function gameText(game) {
           ? "🤝 You break even."
           : `😬 You lose ${dubloonText(-net)}.`;
     lines.push("", `${money} You have ${dubloonText(balance)} now.`);
+    if (game.quit) lines.push("-# You left the table, so your hand was played out.");
   } else if (canInsure(game)) {
     lines.push(
       "",
@@ -205,8 +209,45 @@ async function deal(interaction, bet) {
   }, TIMEOUT_MS);
 }
 
+/*
+  QUIT
+  A hand already on the table can't just vanish: the bet is spent, and giving
+  it back would let you walk away from a bad hand. So quitting mid-hand stands
+  on everything, the dealer plays, and the hand pays out like normal. Quitting
+  after a hand is over (or at the insurance question's end) just closes the table.
+  The player's ID is in the button, so it still works once the game is gone.
+*/
+async function handleQuit(interaction, ownerId) {
+  if (interaction.user.id !== ownerId) {
+    await interaction.reply({ content: "That's not your hand. Start your own with /blackjack!", ephemeral: true });
+    return;
+  }
+
+  const game = games.get(interaction.message.id);
+  if (game && !isOver(game)) {
+    standAll(game);
+    game.quit = true;
+    finish(game, interaction.guildId);
+    games.delete(interaction.message.id);
+    await interaction.update({ content: gameText(game), components: [], ...quiet });
+    return;
+  }
+
+  // The hand was already over: just take the buttons away.
+  await interaction.update({
+    content: `${interaction.message.content}\n-# You left the table. Thanks for playing!`,
+    components: [],
+    ...quiet,
+  });
+}
+
 async function handleButton(interaction) {
   const [, action, value] = interaction.customId.split(":");
+
+  if (action === "quit") {
+    await handleQuit(interaction, value);
+    return;
+  }
 
   if (action === "again") {
     await deal(interaction, Number(value));
